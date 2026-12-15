@@ -1,0 +1,138 @@
+{
+  "name": "Daily Sales Emai",
+  "nodes": [
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Daily Sales Report",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Orders ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -464,
+        -336
+      ],
+      "id": "YOUR_CREDENTIAL_ID",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const orders = $input.all().map(item => item.json);\nconst total_revenue = orders.reduce((sum, o) => sum + Number(o.amount), 0);\nconst regionTotals = {};\nfor (const o of orders) {\n  regionTotals[o.region] = (regionTotals[o.region] || 0) + Number(o.amount);\n}\nconst top_region = Object.entries(regionTotals).sort((a, b) => b[1] - a[1])[0][0];\nreturn [{ json: { total_revenue, total_orders: orders.length, top_region } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        -320
+      ],
+      "id": "YOUR_CREDENTIAL_ID",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "Daily Sales Report",
+        "message": "=<h2>Daily Sales Report</h2> <table border=\"1\" cellpadding=\"8\" cellspacing=\"0\"> <tr><td><b>Total Revenue</b></td><td>\u20b9{{ $json.total_revenue }}</td></tr> <tr><td><b>Total Orders</b></td><td>{{ $json.total_orders }}</td></tr> <tr><td><b>Top Region</b></td><td>{{ $json.top_region }}</td></tr> </table> <p>Report by INDUVYAKAT Automation</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -32,
+        -320
+      ],
+      "id": "YOUR_CREDENTIAL_ID",
+      "name": "Send a message",
+      "webhookId": "be7da5e9-8648-4d2a-957a-8b2681d19007",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -736,
+        -320
+      ],
+      "id": "YOUR_CREDENTIAL_ID",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "98495840d2fea96c02cYOUR_SHEET_IDd"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
