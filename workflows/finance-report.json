@@ -1,0 +1,168 @@
+{
+  "name": "Finance Report.",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8ab35ebc-ae73-4e5a-8474-3ea0595144d3",
+      "name": "When clicking \u2018Execute workflow\u2019"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_ID_HERE",
+          "mode": "list",
+          "cachedResultName": "Invoice Data.",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "c3eb2c7f-056e-458e-b1f0-24bb5004c3cc",
+      "name": "Get row(s) in sheet"
+    },
+    {
+      "parameters": {
+        "jsCode": "const seen = new Set();\nconst bills = [];\nfor (const item of $input.all()) {\n  const r = item.json;\n  const key = r.company + '|' + r.invoice_number;\n  if (seen.has(key)) continue;\n  seen.add(key);\n  bills.push(r);\n}\nlet total = 0, gst = 0, biggest = bills[0];\nfor (const b of bills) {\n  const t = Number(b.total);\n  const g = parseFloat(b.gst_percent);\n  total += t;\n  gst += t * g / (100 + g);\n  if (t > Number(biggest.total)) biggest = b;\n}\nreturn [{ json: {\n  bill_count: bills.length,\n  total_payable: total,\n  gst_amount: Math.round(gst),\n  base_amount: total - Math.round(gst),\n  biggest_bill: biggest.company + ' - ' + biggest.total\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "cc63aea6-0993-42e1-afcd-157234154b16",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a finance assistant. Explain this invoice summary in simple Hinglish in 4 lines. Do not change any number.Biggest bill: {{ $json.biggest_bill }}Data:,Total payable:{{ $json.total_payable }},GST amount:{{ $json.gst_amount }},Base amount:{{ $json.base_amount }},Bills:{{ $json.bill_count }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "c8ec4fd8-662e-4ab3-afba-66dcccee3c80",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        744,
+        232
+      ],
+      "id": "f8d39e0a-2afe-41a6-aa14-cb33e6af6be9",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "Finance Report - Invoice Summary",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "ff592caa-df11-4e51-97e4-c38158b3a1c3",
+      "name": "Send a message"
+    }
+  ],
+  "connections": {
+    "When clicking \u2018Execute workflow\u2019": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "408042ca-23d2-4405-9905-5ec37abc6ed4",
+  "nodeGroups": [],
+  "id": "qpy7Hu7MKelszXC6",
+  "tags": []
+}
